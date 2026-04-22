@@ -1,0 +1,188 @@
+<div class="auth-page">
+  <p-toast></p-toast>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <a routerLink="/" class="auth-logo">
+          <img src="assets/images/logo.png" alt="Tuzik Murzik" class="auth-logo-img">
+        </a>
+        <h1 class="auth-title">{{ isLoginMode ? ('auth.loginTitle' | translate) : ('auth.registerTitle' | translate) }}</h1>
+        <p class="auth-subtitle">
+          {{ isLoginMode ? ('auth.welcomeBack' | translate) : ('auth.createAccount' | translate) }}
+        </p>
+      </div>
+
+      @if (isLoginMode) {
+        <!-- Форма входу -->
+        <form (ngSubmit)="login()" class="auth-form">
+          <div class="field">
+            <label for="email">{{ 'auth.email' | translate }}</label>
+            <input
+              pInputText
+              id="email"
+              type="email"
+              [(ngModel)]="loginData.email"
+              name="email"
+              placeholder="your@email.com"
+              class="w-full"
+            >
+          </div>
+
+          <div class="field">
+            <label for="password">{{ 'auth.password' | translate }}</label>
+            <p-password
+              id="password"
+              [(ngModel)]="loginData.password"
+              name="password"
+              [toggleMask]="true"
+              [feedback]="false"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              [placeholder]="'auth.enterPassword' | translate"
+            ></p-password>
+          </div>
+
+          <p-button
+            [label]="'auth.loginButton' | translate"
+            icon="pi pi-sign-in"
+            type="submit"
+            [loading]="loading"
+            styleClass="w-full p-button-lg"
+          ></p-button>
+        </form>
+      } @else {
+        <!-- Форма реєстрації -->
+        <form (ngSubmit)="register()" class="auth-form">
+          <div class="grid">
+            <div class="col-6">
+              <div class="field">
+                <label for="firstName">{{ 'auth.firstName' | translate }} *</label>
+                <input
+                  pInputText
+                  id="firstName"
+                  [(ngModel)]="registerData.firstName"
+                  name="firstName"
+                  class="w-full"
+                >
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="field">
+                <label for="lastName">{{ 'auth.lastName' | translate }} *</label>
+                <input
+                  pInputText
+                  id="lastName"
+                  [(ngModel)]="registerData.lastName"
+                  name="lastName"
+                  class="w-full"
+                >
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="regEmail">{{ 'auth.email' | translate }} *</label>
+            <input
+              pInputText
+              id="regEmail"
+              type="email"
+              [(ngModel)]="registerData.email"
+              name="email"
+              placeholder="your@email.com"
+              class="w-full"
+            >
+          </div>
+
+          <div class="field">
+            <label for="phone">{{ 'auth.phone' | translate }}</label>
+            <input
+              pInputText
+              id="phone"
+              [(ngModel)]="registerData.phone"
+              name="phone"
+              placeholder="+380 XX XXX XX XX"
+              class="w-full"
+            >
+          </div>
+
+          <div class="field">
+            <label for="regPassword">{{ 'auth.password' | translate }} *</label>
+            <p-password
+              id="regPassword"
+              [(ngModel)]="registerData.password"
+              name="password"
+              [toggleMask]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              [placeholder]="'auth.minChars' | translate"
+            ></p-password>
+          </div>
+
+          <div class="field">
+            <label for="confirmPassword">{{ 'auth.confirmPassword' | translate }} *</label>
+            <p-password
+              id="confirmPassword"
+              [(ngModel)]="registerData.confirmPassword"
+              name="confirmPassword"
+              [toggleMask]="true"
+              [feedback]="false"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              [placeholder]="'auth.repeatPassword' | translate"
+            ></p-password>
+          </div>
+
+          <p-button
+            [label]="'auth.registerButton' | translate"
+            icon="pi pi-user-plus"
+            type="submit"
+            [loading]="loading"
+            styleClass="w-full p-button-lg"
+          ></p-button>
+        </form>
+      }
+
+      <div class="auth-footer">
+        <p>
+          {{ isLoginMode ? ('auth.noAccount' | translate) : ('auth.hasAccount' | translate) }}
+          <a (click)="toggleMode()" class="auth-link">
+            {{ isLoginMode ? ('menu.register' | translate) : ('menu.login' | translate) }}
+          </a>
+        </p>
+      </div>
+
+      <!-- Швидкий вхід для тестування - під катом -->
+      @if (isLoginMode) {
+        <details class="quick-login-details">
+          <summary class="quick-login-summary">{{ 'auth.quickLogin' | translate }}</summary>
+          <div class="quick-login">
+            <div class="quick-login-buttons">
+              <p-button
+                [label]="'auth.admin' | translate"
+                icon="pi pi-shield"
+                severity="danger"
+                [outlined]="true"
+                (onClick)="quickLogin('admin')"
+              ></p-button>
+              <p-button
+                [label]="'auth.groomer' | translate"
+                icon="pi pi-scissors"
+                severity="warn"
+                [outlined]="true"
+                (onClick)="quickLogin('groomer')"
+              ></p-button>
+              <p-button
+                [label]="'auth.client' | translate"
+                icon="pi pi-user"
+                severity="info"
+                [outlined]="true"
+                (onClick)="quickLogin('client')"
+              ></p-button>
+            </div>
+          </div>
+        </details>
+      }
+    </div>
+  </div>
+</div>

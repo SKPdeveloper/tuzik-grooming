@@ -1,0 +1,121 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--color-dark-charcoal) 0%, var(--color-eggplant) 100%);
+  padding: 2rem;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 450px;
+}
+
+.auth-card {
+  background: var(--color-background);
+  border-radius: var(--border-radius);
+  padding: 3rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.auth-logo {
+  display: inline-block;
+  text-decoration: none;
+  margin-bottom: 1.5rem;
+}
+
+.auth-logo-img {
+  height: 105px;
+  width: auto;
+}
+
+.auth-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--color-dark-charcoal);
+  margin-bottom: 0.5rem;
+}
+
+.auth-subtitle {
+  color: var(--color-text-light);
+}
+
+.auth-form {
+  margin-bottom: 1.5rem;
+}
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.auth-footer {
+  text-align: center;
+  color: var(--color-text-light);
+}
+
+.auth-link {
+  color: var(--color-primary);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+:host ::ng-deep .p-password {
+  width: 100%;
+}
+
+:host ::ng-deep .p-password input {
+  width: 100%;
+}
+
+/* Швидкий вхід під катом */
+.quick-login-details {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-philippine-silver);
+}
+
+.quick-login-summary {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.quick-login-summary::-webkit-details-marker {
+  display: none;
+}
+
+.quick-login-summary:hover {
+  color: var(--color-primary);
+}
+
+.quick-login {
+  margin-top: 1rem;
+}
+
+.quick-login-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}

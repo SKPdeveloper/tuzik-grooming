@@ -1,0 +1,474 @@
+<div class="profile-page">
+  <p-toast></p-toast>
+
+  <div class="container">
+    <div class="profile-header">
+      <div class="user-info">
+        <div class="user-avatar">
+          <span>{{ user?.firstName?.charAt(0) }}{{ user?.lastName?.charAt(0) }}</span>
+        </div>
+        <div class="user-details">
+          <h1>{{ user?.fullName }}</h1>
+          <p>{{ user?.email }}</p>
+          @if (client) {
+            <p class="bonus">{{ 'profilePage.bonusPoints' | translate }}: {{ client.bonusPoints }}</p>
+          }
+        </div>
+      </div>
+      <p-button
+        [label]="'profilePage.logout' | translate"
+        icon="pi pi-sign-out"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="logout()"
+      ></p-button>
+    </div>
+
+    <p-tabs [(value)]="activeTab">
+      <p-tablist>
+        <p-tab [value]="0">{{ 'profilePage.myPets' | translate }}</p-tab>
+        <p-tab [value]="1">{{ 'profilePage.myAppointments' | translate }}</p-tab>
+        <p-tab [value]="2">{{ 'profilePage.notifications' | translate }}</p-tab>
+      </p-tablist>
+
+      <p-tabpanels>
+        <!-- Улюбленці -->
+        <p-tabpanel [value]="0">
+          <div class="tab-header">
+            <h2>{{ 'profilePage.myPets' | translate }}</h2>
+            <p-button
+              [label]="'profilePage.addPet' | translate"
+              icon="pi pi-plus"
+              (onClick)="openPetDialog()"
+            ></p-button>
+          </div>
+
+          @if (pets.length === 0) {
+            <div class="empty-state">
+              <span class="empty-icon">🐾</span>
+              <p>{{ 'profilePage.noPets' | translate }}</p>
+              <p-button
+                [label]="'profilePage.addFirstPet' | translate"
+                icon="pi pi-plus"
+                (onClick)="openPetDialog()"
+              ></p-button>
+            </div>
+          } @else {
+            <div class="pets-grid">
+              @for (pet of pets; track pet.id) {
+                <div class="pet-card">
+                  <div class="pet-icon">{{ getPetIcon(pet.type) }}</div>
+                  <div class="pet-info">
+                    <h3>{{ pet.name }}</h3>
+                    <p class="breed">{{ pet.breed || pet.typeName }}</p>
+                    <div class="pet-details">
+                      @if (pet.age) {
+                        <span>{{ pet.age }} {{ 'common.years' | translate }}</span>
+                      }
+                      @if (pet.weight) {
+                        <span>{{ pet.weight }} kg</span>
+                      }
+                      <span>{{ pet.sizeName }}</span>
+                    </div>
+                  </div>
+                  <div class="pet-actions">
+                    <p-button
+                      icon="pi pi-pencil"
+                      [rounded]="true"
+                      [text]="true"
+                      (onClick)="openPetDialog(pet)"
+                    ></p-button>
+                    <p-button
+                      icon="pi pi-trash"
+                      [rounded]="true"
+                      [text]="true"
+                      severity="danger"
+                      (onClick)="deletePet(pet)"
+                    ></p-button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </p-tabpanel>
+
+        <!-- Записи -->
+        <p-tabpanel [value]="1">
+          <div class="tab-header">
+            <h2>{{ 'profilePage.myAppointments' | translate }}</h2>
+            <p-button
+              [label]="'profilePage.newAppointment' | translate"
+              icon="pi pi-plus"
+              routerLink="/booking"
+            ></p-button>
+          </div>
+
+          @if (appointments.length === 0) {
+            <div class="empty-state">
+              <span class="empty-icon">📅</span>
+              <p>{{ 'profilePage.noAppointments' | translate }}</p>
+              <p-button
+                [label]="'profilePage.bookNow' | translate"
+                icon="pi pi-calendar-plus"
+                routerLink="/booking"
+              ></p-button>
+            </div>
+          } @else {
+            <div class="appointments-list">
+              @for (apt of appointments; track apt.id) {
+                <div class="appointment-card">
+                  <div class="appointment-date">
+                    <span class="day">{{ apt.appointmentDate | date:'dd' }}</span>
+                    <span class="month">{{ apt.appointmentDate | date:'MMM' }}</span>
+                  </div>
+                  <div class="appointment-info">
+                    <div class="appointment-header">
+                      <h3>{{ getPetIcon(apt.pet.type) }} {{ apt.pet.name }}</h3>
+                      <span class="status" [ngClass]="getStatusClass(apt.status)">
+                        {{ apt.statusName }}
+                      </span>
+                    </div>
+                    <p class="groomer">
+                      <i class="pi pi-user"></i>
+                      {{ apt.groomer.fullName }}
+                    </p>
+                    <p class="time">
+                      <i class="pi pi-clock"></i>
+                      {{ formatDate(apt.appointmentDate) }} ({{ apt.durationMinutes }} {{ 'common.minutes' | translate }})
+                    </p>
+                    <p class="services">
+                      @for (s of apt.services; track s.serviceId; let last = $last) {
+                        {{ s.serviceName }}{{ !last ? ', ' : '' }}
+                      }
+                    </p>
+                    <p class="price">
+                      {{ apt.finalPrice }} {{ 'common.currency' | translate }}
+                    </p>
+                  </div>
+                  <div class="appointment-actions">
+                    @if (apt.status !== 4) {
+                      <p-button
+                        [label]="apt.isPaid ? ('profilePage.receipt' | translate) : ('profilePage.pay' | translate)"
+                        [icon]="apt.isPaid ? 'pi pi-file-pdf' : 'pi pi-credit-card'"
+                        [severity]="apt.isPaid ? 'info' : 'success'"
+                        [outlined]="true"
+                        (onClick)="apt.isPaid ? downloadReceipt(apt.id) : goToPayment(apt)"
+                      ></p-button>
+                    }
+                    <!-- Кнопка скасування прихована для демо -->
+                    @if (apt.status === 0 || apt.status === 1) {
+                      <div style="display: none;">
+                        <p-button
+                          [label]="'profilePage.cancel' | translate"
+                          icon="pi pi-times"
+                          severity="danger"
+                          [outlined]="true"
+                          (onClick)="cancelAppointment(apt)"
+                        ></p-button>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </p-tabpanel>
+
+        <!-- Сповіщення -->
+        <p-tabpanel [value]="2">
+          <div class="tab-header">
+            <h2>{{ 'profilePage.notificationSettings' | translate }}</h2>
+          </div>
+
+          <div class="notifications-settings">
+            <!-- Telegram -->
+            <div class="notification-channel">
+              <div class="channel-header">
+                <div class="channel-icon telegram">
+                  <i class="pi pi-telegram"></i>
+                </div>
+                <div class="channel-info">
+                  <h3>{{ 'profilePage.telegram' | translate }}</h3>
+                  <p>{{ 'profilePage.telegramDesc' | translate }}</p>
+                </div>
+                <div class="channel-status">
+                  @if (telegramLinked) {
+                    <p-tag [value]="'profilePage.connected' | translate" severity="success"></p-tag>
+                  } @else {
+                    <p-tag [value]="'profilePage.notConnected' | translate" severity="secondary"></p-tag>
+                  }
+                </div>
+              </div>
+
+              @if (!telegramLinked) {
+                <div class="channel-action">
+                  @if (!telegramCode) {
+                    <p-button
+                      [label]="'profilePage.connectTelegram' | translate"
+                      icon="pi pi-link"
+                      (onClick)="getTelegramCode()"
+                      [loading]="loadingTelegram"
+                    ></p-button>
+                  } @else {
+                    <div class="telegram-code-section">
+                      <p>{{ 'profilePage.sendCodeToBot' | translate }} <strong>&#64;TuzikGroomingBot</strong>:</p>
+                      <div class="code-display">
+                        <span class="code">{{ telegramCode }}</span>
+                        <p-button
+                          icon="pi pi-copy"
+                          [rounded]="true"
+                          [text]="true"
+                          (onClick)="copyTelegramCode()"
+                        ></p-button>
+                      </div>
+                      <small>{{ 'profilePage.codeValidFor' | translate }}</small>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="channel-action">
+                  <p-button
+                    [label]="'profilePage.disconnect' | translate"
+                    icon="pi pi-times"
+                    severity="danger"
+                    [outlined]="true"
+                    (onClick)="unlinkTelegram()"
+                    [loading]="loadingTelegram"
+                  ></p-button>
+                </div>
+              }
+            </div>
+
+            <!-- Email -->
+            <div class="notification-channel">
+              <div class="channel-header">
+                <div class="channel-icon email">
+                  <i class="pi pi-envelope"></i>
+                </div>
+                <div class="channel-info">
+                  <h3>{{ 'profilePage.email' | translate }}</h3>
+                  <p>{{ user?.email }}</p>
+                </div>
+                <div class="channel-toggle">
+                  <p-checkbox
+                    [(ngModel)]="emailNotificationsEnabled"
+                    [binary]="true"
+                    (onChange)="saveNotificationSettings()"
+                  ></p-checkbox>
+                </div>
+              </div>
+            </div>
+
+            <!-- Типи сповіщень -->
+            <div class="notification-types">
+              <h3>{{ 'profilePage.notificationTypes' | translate }}</h3>
+
+              <div class="notification-type">
+                <div class="type-info">
+                  <span class="type-icon">⏰</span>
+                  <div>
+                    <strong>{{ 'profilePage.reminders' | translate }}</strong>
+                    <p>{{ 'profilePage.remindersDesc' | translate }}</p>
+                  </div>
+                </div>
+                <p-checkbox
+                  [(ngModel)]="notificationTypes.reminders"
+                  [binary]="true"
+                  (onChange)="saveNotificationSettings()"
+                ></p-checkbox>
+              </div>
+
+              <div class="notification-type">
+                <div class="type-info">
+                  <span class="type-icon">✅</span>
+                  <div>
+                    <strong>{{ 'profilePage.confirmations' | translate }}</strong>
+                    <p>{{ 'profilePage.confirmationsDesc' | translate }}</p>
+                  </div>
+                </div>
+                <p-checkbox
+                  [(ngModel)]="notificationTypes.confirmations"
+                  [binary]="true"
+                  (onChange)="saveNotificationSettings()"
+                ></p-checkbox>
+              </div>
+
+              <div class="notification-type">
+                <div class="type-info">
+                  <span class="type-icon">💳</span>
+                  <div>
+                    <strong>{{ 'profilePage.payments' | translate }}</strong>
+                    <p>{{ 'profilePage.paymentsDesc' | translate }}</p>
+                  </div>
+                </div>
+                <p-checkbox
+                  [(ngModel)]="notificationTypes.payments"
+                  [binary]="true"
+                  (onChange)="saveNotificationSettings()"
+                ></p-checkbox>
+              </div>
+
+              <div class="notification-type">
+                <div class="type-info">
+                  <span class="type-icon">🎁</span>
+                  <div>
+                    <strong>{{ 'profilePage.promotions' | translate }}</strong>
+                    <p>{{ 'profilePage.promotionsDesc' | translate }}</p>
+                  </div>
+                </div>
+                <p-checkbox
+                  [(ngModel)]="notificationTypes.promotions"
+                  [binary]="true"
+                  (onChange)="saveNotificationSettings()"
+                ></p-checkbox>
+              </div>
+            </div>
+          </div>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+</div>
+
+<!-- Діалог улюбленця -->
+<p-dialog
+  [(visible)]="petDialogVisible"
+  [header]="editingPet ? ('profilePage.editPet' | translate) : ('profilePage.addPetTitle' | translate)"
+  [modal]="true"
+  [style]="{ width: '450px' }"
+>
+  <div class="pet-form">
+    <!-- Розпізнавання породи по фото -->
+    <div class="field photo-upload-section">
+      <label>{{ 'profilePage.uploadPhoto' | translate }}</label>
+      <div class="photo-upload-container">
+        <input
+          type="file"
+          accept="image/*"
+          (change)="onPhotoSelect($event)"
+          id="petPhotoInput"
+          class="hidden-input"
+        >
+        <label for="petPhotoInput" class="photo-upload-btn">
+          @if (petPhotoUrl) {
+            <img [src]="petPhotoUrl" alt="Фото улюбленця" class="pet-preview">
+          } @else {
+            <div class="upload-placeholder">
+              <i class="pi pi-camera"></i>
+              <span>{{ 'profilePage.clickToUpload' | translate }}</span>
+            </div>
+          }
+        </label>
+        @if (isRecognizing) {
+          <div class="recognition-status">
+            <i class="pi pi-spin pi-spinner"></i>
+            <span>{{ modelLoading ? ('profilePage.loadingModel' | translate) : ('profilePage.recognizing' | translate) }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Результати розпізнавання -->
+      @if (breedPredictions.length > 0) {
+        <div class="breed-predictions">
+          <label>{{ 'profilePage.breedOptions' | translate }}:</label>
+          <div class="predictions-list">
+            @for (pred of breedPredictions; track pred.breed) {
+              <button
+                type="button"
+                class="prediction-chip"
+                [class.selected]="petForm.breed === pred.breed"
+                (click)="selectBreed(pred)"
+              >
+                {{ pred.petType === 'dog' ? '🐕' : pred.petType === 'cat' ? '🐈' : '🐾' }}
+                {{ pred.breed }}
+                <span class="confidence">({{ (pred.confidence * 100).toFixed(0) }}%)</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.petName' | translate }} *</label>
+      <input pInputText [(ngModel)]="petForm.name" [placeholder]="'profilePage.petNamePlaceholder' | translate" class="w-full">
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.petType' | translate }}</label>
+      <p-select
+        [(ngModel)]="petForm.type"
+        [options]="petTypes"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      ></p-select>
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.breed' | translate }}</label>
+      <input pInputText [(ngModel)]="petForm.breed" [placeholder]="'profilePage.breedPlaceholder' | translate" class="w-full">
+    </div>
+
+    <div class="grid">
+      <div class="col-6">
+        <div class="field">
+          <label>{{ 'profilePage.age' | translate }}</label>
+          <input pInputText type="number" [(ngModel)]="petForm.age" class="w-full">
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="field">
+          <label>{{ 'profilePage.weight' | translate }}</label>
+          <input pInputText type="number" [(ngModel)]="petForm.weight" class="w-full">
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.size' | translate }}</label>
+      <p-select
+        [(ngModel)]="petForm.size"
+        [options]="petSizes"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      ></p-select>
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.gender' | translate }}</label>
+      <p-select
+        [(ngModel)]="petForm.gender"
+        [options]="petGenders"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      ></p-select>
+    </div>
+
+    <div class="field">
+      <label>{{ 'profilePage.specialNotes' | translate }}</label>
+      <textarea
+        pInputTextarea
+        [(ngModel)]="petForm.specialNotes"
+        rows="3"
+        [placeholder]="'profilePage.notesPlaceholder' | translate"
+        class="w-full"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      [label]="'buttons.cancel' | translate"
+      [text]="true"
+      (onClick)="petDialogVisible = false"
+    ></p-button>
+    <p-button
+      [label]="'profilePage.save' | translate"
+      icon="pi pi-check"
+      (onClick)="savePet()"
+    ></p-button>
+  </ng-template>
+</p-dialog>
